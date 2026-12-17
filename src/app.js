@@ -7,7 +7,7 @@ const elements = Object.fromEntries([
   'submit-connect', 'live-status', 'connection-notice',
   'last-updated', 'sample-window', 'vote-bars', 'vote-footnote', 'moderation-rate',
   'moderation-count', 'toxicity-rate', 'toxicity-count', 'toxicity-average', 'quality-footnote',
-  'model-bars', 'language-bars', 'activity-chart', 'activity-summary', 'safety-overlap', 'safety-summary',
+  'model-bars', 'language-bars', 'coverage-bars', 'coverage-summary', 'safety-overlap', 'safety-summary',
   'toxicity-chart', 'toxicity-summary', 'sample-readout', 'recent-count', 'recent-body',
   'stat-evaluations', 'stat-conversations', 'stat-responses', 'stat-models',
 ].map((id) => [id, document.getElementById(id)]));
@@ -207,42 +207,35 @@ function renderFlag(id, countId, summary) {
   elements[countId].textContent = `${formatCount(summary.flagged)} of ${formatCount(summary.known)} known values`;
 }
 
-function renderActivity(rows) {
-  const daily = new Map();
-  for (const row of rows) {
-    const date = row.created_at ? new Date(row.created_at) : null;
-    if (!date || Number.isNaN(date.getTime())) continue;
-    const key = date.toISOString().slice(0, 10);
-    daily.set(key, (daily.get(key) ?? 0) + 1);
-  }
-  const entries = [...daily.entries()].sort(([a], [b]) => a.localeCompare(b));
-  if (!entries.length) {
-    elements['activity-chart'].innerHTML = '<p class="placeholder-copy">No valid evaluation timestamps in this sample.</p>';
-    elements['activity-summary'].textContent = 'Activity could not be grouped because timestamps were missing.';
+function renderCoverage(rows) {
+  if (!rows.length) {
+    elements['coverage-bars'].className = 'bar-list empty-bars';
+    elements['coverage-bars'].innerHTML = '<p class="placeholder-copy">No evaluation records were returned in this sample.</p>';
+    elements['coverage-summary'].textContent = 'No field coverage available.';
     return;
   }
-  const width = 520, height = 150, padX = 24, padY = 20;
-  const max = Math.max(1, ...entries.map(([, value]) => value));
-  const points = entries.map(([, value], index) => {
-    const x = entries.length === 1 ? width / 2 : padX + (index / (entries.length - 1)) * (width - padX * 2);
-    const y = height - padY - (value / max) * (height - padY * 2);
-    return [x, y];
+  const fields = [
+    ['Winner', (row) => row.winner],
+    ['Moderation flag', (row) => row.moderation_flagged],
+    ['Toxicity flag', (row) => row.toxicity_flagged],
+    ['Maximum toxicity score', (row) => row.toxicity_max_score],
+    ['Created timestamp', (row) => row.created_at],
+  ];
+  const metrics = fields.map(([label, getValue]) => {
+    const count = rows.filter((row) => {
+      const value = getValue(row);
+      return value !== null && value !== undefined && !(typeof value === 'string' && value.trim() === '');
+    }).length;
+    return { label, count, rate: count / rows.length };
   });
-  const polyline = points.map(([x, y]) => `${x},${y}`).join(' ');
-  const peakIndex = entries.reduce((best, entry, index) => entry[1] > entries[best][1] ? index : best, 0);
-  const [peakDate, peakCount] = entries[peakIndex];
-  const first = new Date(`${entries[0][0]}T00:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' });
-  const last = new Date(`${entries.at(-1)[0]}T00:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' });
-  elements['activity-chart'].innerHTML = `<svg class="activity-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily evaluation counts from ${escapeHtml(first)} to ${escapeHtml(last)}">
-    <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" class="chart-axis" />
-    <line x1="${padX}" y1="${padY}" x2="${width - padX}" y2="${padY}" class="chart-gridline" />
-    <polyline points="${polyline}" class="activity-line" />
-    ${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" class="activity-point" />`).join('')}
-    <text x="${padX}" y="${height - 3}" class="chart-label">${escapeHtml(first)}</text>
-    <text x="${width - padX}" y="${height - 3}" text-anchor="end" class="chart-label">${escapeHtml(last)}</text>
-    <text x="${padX}" y="${padY - 5}" class="chart-label">${formatCount(max)} / day</text>
-  </svg>`;
-  elements['activity-summary'].textContent = `Peak: ${new Date(`${peakDate}T00:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' })} · ${formatCount(peakCount)} evaluations · ${formatCount(entries.length)} dates represented.`;
+  elements['coverage-bars'].className = 'coverage-list';
+  elements['coverage-bars'].innerHTML = metrics.map(({ label, count, rate }) => `<div class="coverage-row">
+    <div class="coverage-top"><span>${escapeHtml(label)}</span><strong>${percentFormat.format(rate)}</strong></div>
+    <div class="bar-track"><span class="bar-fill soft-accent" style="width:${Math.max(2, Math.round(rate * 100))}%"></span></div>
+    <small>${formatCount(count)} of ${formatCount(rows.length)} populated</small>
+  </div>`).join('');
+  const lowest = [...metrics].sort((a, b) => a.rate - b.rate)[0];
+  elements['coverage-summary'].textContent = `${formatCount(rows.length)} evaluations sampled · lowest coverage: ${lowest.label} (${percentFormat.format(lowest.rate)} populated).`;
 }
 
 function renderSafetyOverlap(rows) {
@@ -361,7 +354,7 @@ function renderLiveData({ evaluations, conversations, responses, models }) {
   const languages = groupBy(conversations.rows, (row) => row.language || 'Unknown').slice(0, 6);
   renderBarList(elements['language-bars'], languages, { accent: 'soft-accent', emptyText: 'No conversation rows were returned for the current sample.' });
 
-  renderActivity(evaluations.rows);
+  renderCoverage(evaluations.rows);
   const overlap = renderSafetyOverlap(evaluations.rows);
   const toxicity = renderToxicityDistribution(evaluations.rows);
   renderReadout(evaluations.rows, overlap, toxicity);
@@ -380,8 +373,9 @@ function renderPreview() {
   elements['model-bars'].innerHTML = '<p class="placeholder-copy">Connect the database to compare recent response volume by model.</p>';
   elements['language-bars'].className = 'bar-list empty-bars';
   elements['language-bars'].innerHTML = '<p class="placeholder-copy">Connect the database to see language coverage.</p>';
-  elements['activity-chart'].innerHTML = '<p class="placeholder-copy">Connect the database to chart activity over time.</p>';
-  elements['activity-summary'].textContent = 'Shows dates represented in the latest evaluation sample.';
+  elements['coverage-bars'].className = 'bar-list empty-bars';
+  elements['coverage-bars'].innerHTML = '<p class="placeholder-copy">Connect the database to measure field completeness.</p>';
+  elements['coverage-summary'].textContent = 'Counts populated values for key vote and safety fields.';
   elements['safety-overlap'].className = 'bar-list empty-bars';
   elements['safety-overlap'].innerHTML = '<p class="placeholder-copy">Connect the database to compare safety flags.</p>';
   elements['safety-summary'].textContent = 'Rows with unknown flag values are excluded from the overlap chart.';

@@ -112,13 +112,11 @@ code { padding: 1px 4px; border-radius: 3px; color: #6f393e; background: #f5edeb
 .bar-fill.muted-accent { background: #9a696e; }
 .bar-fill.soft-accent { background: #b89288; }
 .bar-value { color: #514a46; font-size: 10px; font-variant-numeric: tabular-nums; text-align: right; }
-.chart-wrap { display: flex; align-items: center; min-height: 155px; margin-top: 8px; }
-.activity-svg { display: block; width: 100%; height: 155px; overflow: visible; }
-.chart-axis { stroke: #ded7d0; stroke-width: 1; }
-.chart-gridline { stroke: #eee9e3; stroke-width: 1; stroke-dasharray: 3 4; }
-.activity-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.activity-point { fill: #fff; stroke: var(--accent); stroke-width: 2; }
-.chart-label { fill: #89817b; font-family: Arial, Helvetica, sans-serif; font-size: 10px; }
+.coverage-list { display: grid; gap: 10px; margin-top: 18px; }
+.coverage-row { display: grid; gap: 5px; }
+.coverage-top { display: flex; justify-content: space-between; gap: 10px; color: #57514d; font-size: 10px; }
+.coverage-top strong { color: #514a46; font-variant-numeric: tabular-nums; }
+.coverage-row small { color: #89817b; font-size: 9px; }
 .readout-list { display: grid; gap: 11px; margin: 19px 0 0; padding: 0 0 0 17px; color: #5f5852; font-size: 11px; line-height: 1.5; }
 .readout-list li::marker { color: var(--accent-soft); }
 .readout-list strong { color: #413c38; }
