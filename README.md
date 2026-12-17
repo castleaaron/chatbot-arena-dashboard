@@ -1,6 +1,8 @@
 # Chatbot Arena data dashboard
 
-A small localhost dashboard for the Chatbot Arena Supabase project. It issues read-only REST `GET` requests to `evaluations`, `conversations`, `responses`, and `models`.
+A small read-only dashboard for the Chatbot Arena Supabase project. It issues REST `GET` requests to `evaluations`, `conversations`, `responses`, and `models`.
+
+Public site: https://castleaaron.github.io/chatbot-arena-dashboard/
 
 ## Run it
 
@@ -27,7 +29,8 @@ The preview numbers (20 models, 33,000 evaluations, 66,000 conversations, 157,26
 - Exact counts for models, evaluations, conversations and responses.
 - Winner distribution in the recent evaluation sample.
 - Evaluation-level moderation and toxicity flags, excluding unknown values from rates.
+- Evaluation-field completeness, moderation/toxicity overlap, toxicity-score distribution, and a sample readout.
 - Recent response volume by model and conversation language.
 - The latest 12 evaluation records.
 
-The server binds to `127.0.0.1` only. It is not publicly hosted. To publish it, choose a hosting target and review its access controls and Supabase policies first.
+GitHub Pages serves the static dashboard from this repository. The local Node server is for development and binds to `127.0.0.1` only. No Supabase key is included in the repository; each visitor enters the project's public key in their own browser session.
