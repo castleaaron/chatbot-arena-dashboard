@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f8f7f3" />
+    <title>Chatbot Arena | Data console</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="main-content" id="overview">
+        <header class="topbar">
+          <a class="brand-inline" href="#overview" aria-label="Arena data console">
+            <span class="brand-mark" aria-hidden="true">A</span>
+            <span><strong>Arena</strong><small>DATA CONSOLE</small></span>
+          </a>
+          <div class="breadcrumbs"><span>PROJECT</span><span class="crumb-slash">/</span><strong>CHATBOT ARENA</strong></div>
+          <div class="topbar-actions">
+            <span id="live-status" class="status-pill preview"><span class="status-dot"></span><span>Preview data</span></span>
+            <button id="refresh-button" class="button button-quiet" type="button" aria-label="Refresh dashboard data">↻ <span>Refresh</span></button>
+            <button id="connect-button" class="button button-primary" type="button">Connect database</button>
+            <button id="disconnect-button" class="button button-quiet" type="button" hidden>Disconnect</button>
+          </div>
+        </header>
+
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">DATABASE OVERVIEW <span>·</span> READ ONLY</p>
+            <h1>Chatbot Arena</h1>
+            <p class="subtitle">A live view of preference evaluations, conversations and model responses.</p>
+          </div>
+          <div class="updated-block"><span class="updated-label">LAST UPDATED</span><strong id="last-updated">Preview totals</strong></div>
+        </section>
+
+        <div id="connection-notice" class="connection-notice" role="status" aria-live="polite">
+          <span class="notice-mark" aria-hidden="true">i</span>
+          <div><strong>Showing the supplied validation snapshot.</strong><span>Connect with a Supabase anon/publishable key to load live rows. The dashboard only makes read queries.</span></div>
+          <button id="notice-connect" class="notice-action" type="button">Set up connection <span aria-hidden="true">→</span></button>
+        </div>
+
+        <section class="metrics-grid" aria-label="Database row counts">
+          <article class="metric-card"><div class="metric-top"><span>EVALUATIONS</span><span class="metric-glyph" aria-hidden="true">↗</span></div><div class="metric-value" id="stat-evaluations">33,000</div><div class="metric-foot"><span class="metric-dot"></span>Preference records</div></article>
+          <article class="metric-card"><div class="metric-top"><span>CONVERSATIONS</span><span class="metric-glyph" aria-hidden="true">☷</span></div><div class="metric-value" id="stat-conversations">66,000</div><div class="metric-foot"><span class="metric-dot"></span>Two per evaluation in this dataset</div></article>
+          <article class="metric-card"><div class="metric-top"><span>MESSAGES</span><span class="metric-glyph" aria-hidden="true">↳</span></div><div class="metric-value" id="stat-responses">157,264</div><div class="metric-foot"><span class="metric-dot"></span>Stored in <code>responses</code></div></article>
+          <article class="metric-card"><div class="metric-top"><span>MODELS</span><span class="metric-glyph" aria-hidden="true">◇</span></div><div class="metric-value" id="stat-models">20</div><div class="metric-foot"><span class="metric-dot"></span>Distinct model records</div></article>
+        </section>
+
+        <div class="section-heading"><div><p class="eyebrow">SIGNALS &amp; COVERAGE</p><h2>What is in the data</h2></div><span id="sample-window" class="section-note">Preview · counts from validation summary</span></div>
+
+        <section class="insights-grid" aria-label="Preference and data quality charts">
+          <article class="panel vote-panel" id="signals">
+            <div class="panel-heading"><div><h3>Preference outcomes</h3><p>Most recent evaluations</p></div><span class="panel-icon" aria-hidden="true">↗</span></div>
+            <div id="vote-bars" class="bar-list empty-bars"><p class="placeholder-copy">Connect the database to see the latest winner distribution.</p></div>
+            <div id="vote-footnote" class="panel-foot">Live view uses up to the latest 1,000 evaluation rows.</div>
+          </article>
+
+          <article class="panel quality-panel" id="quality">
+            <div class="panel-heading"><div><h3>Moderation &amp; toxicity</h3><p>Evaluation-level fields</p></div><span class="panel-icon" aria-hidden="true">◉</span></div>
+            <div class="quality-stats">
+              <div class="quality-stat"><span>Moderation flagged</span><strong id="moderation-rate">—</strong><small id="moderation-count">Connect to load sample</small></div>
+              <div class="quality-stat"><span>Toxicity flagged</span><strong id="toxicity-rate">—</strong><small id="toxicity-count">Connect to load sample</small></div>
+            </div>
+            <div class="score-line"><span>Average maximum toxicity score</span><strong id="toxicity-average">—</strong></div>
+            <div class="panel-foot" id="quality-footnote">Based on the most recent evaluation sample when connected.</div>
+          </article>
+
+          <article class="panel model-panel">
+            <div class="panel-heading"><div><h3>Response volume by model</h3><p>Latest response records</p></div><span class="panel-icon" aria-hidden="true">◇</span></div>
+            <div id="model-bars" class="bar-list empty-bars"><p class="placeholder-copy">Connect the database to compare recent response volume by model.</p></div>
+            <div class="panel-foot">Sampled from up to 1,000 recent rows in <code>responses</code>.</div>
+          </article>
+
+          <article class="panel language-panel">
+            <div class="panel-heading"><div><h3>Conversation languages</h3><p>Most recent conversation records</p></div><span class="panel-icon" aria-hidden="true">文</span></div>
+            <div id="language-bars" class="bar-list empty-bars"><p class="placeholder-copy">Connect the database to see language coverage.</p></div>
+            <div class="panel-foot">Sampled from up to 1,000 recent rows in <code>conversations</code>.</div>
+          </article>
+        </section>
+
+        <div class="section-heading"><div><p class="eyebrow">ANALYTICS</p><h2>Patterns in the latest sample</h2></div><span class="section-note">Computed from returned live records</span></div>
+        <section class="analytics-grid" aria-label="Activity and safety analytics">
+          <article class="panel analytics-panel">
+            <div class="panel-heading"><div><h3>Evaluation activity</h3><p>Daily evaluations in the loaded sample</p></div><span class="panel-icon" aria-hidden="true">⌁</span></div>
+            <div id="activity-chart" class="chart-wrap"><p class="placeholder-copy">Connect the database to chart activity over time.</p></div>
+            <div id="activity-summary" class="panel-foot">Shows dates represented in the latest evaluation sample.</div>
+          </article>
+          <article class="panel analytics-panel">
+            <div class="panel-heading"><div><h3>Moderation and toxicity overlap</h3><p>How the two evaluation flags co-occur</p></div><span class="panel-icon" aria-hidden="true">◉</span></div>
+            <div id="safety-overlap" class="bar-list empty-bars"><p class="placeholder-copy">Connect the database to compare safety flags.</p></div>
+            <div id="safety-summary" class="panel-foot">Rows with unknown flag values are excluded from the overlap chart.</div>
+          </article>
+          <article class="panel analytics-panel">
+            <div class="panel-heading"><div><h3>Toxicity score distribution</h3><p>Maximum toxicity score per evaluation</p></div><span class="panel-icon" aria-hidden="true">▥</span></div>
+            <div id="toxicity-chart" class="bar-list empty-bars"><p class="placeholder-copy">Connect the database to chart toxicity scores.</p></div>
+            <div id="toxicity-summary" class="panel-foot">Score bands are based on observed non-null values in the sample.</div>
+          </article>
+          <article class="panel analytics-panel readout-panel">
+            <div class="panel-heading"><div><h3>Sample readout</h3><p>Quick takeaways from the current data</p></div><span class="panel-icon" aria-hidden="true">✳</span></div>
+            <ul id="sample-readout" class="readout-list"><li>Connect the database to generate takeaways from live records.</li></ul>
+            <div class="panel-foot">Descriptive summaries only; they do not imply model quality or causation.</div>
+          </article>
+        </section>
+
+        <section class="panel recent-panel" id="recent">
+          <div class="panel-heading recent-heading"><div><h3>Recent evaluations</h3><p>Vote and safety fields from the latest records</p></div><span id="recent-count" class="table-count">No live rows loaded</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">EVALUATION ID</th><th scope="col">WINNER</th><th scope="col">MODERATION</th><th scope="col">TOXICITY</th><th scope="col">MAX SCORE</th><th scope="col">CREATED</th></tr></thead>
+              <tbody id="recent-body"><tr><td colspan="6" class="table-empty">Connect the database to load recent evaluations.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="page-footer"><span><span class="footer-lock" aria-hidden="true">◈</span> Read-only dashboard · no database writes</span><span>Preview figures: Supabase validation summary supplied by the project team</span></footer>
+      </main>
+    </div>
+
+    <dialog id="connect-dialog" class="connect-dialog">
+      <form id="connect-form" method="dialog">
+        <div class="dialog-top"><div><p class="eyebrow">READ-ONLY CONNECTION</p><h2>Connect Supabase</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Close">×</button></div>
+        <p class="dialog-copy">Use the project's public anon or publishable key. This dashboard sends SELECT requests only and keeps the key in this browser session. The API schema defaults to arena.</p>
+        <label for="project-url">Project URL</label>
+        <input id="project-url" name="project-url" type="url" autocomplete="url" spellcheck="false" value="https://nivwwklnetockooggdwb.supabase.co" required />
+        <label for="project-schema">API schema</label>
+        <input id="project-schema" name="project-schema" type="text" autocomplete="off" spellcheck="false" value="arena" required />
+        <small class="field-help">Use a schema enabled under Project Settings → Data API → Exposed schemas.</small>
+        <label for="anon-key">Anon / publishable key</label>
+        <input id="anon-key" name="anon-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the public key from Supabase settings" required />
+        <p id="dialog-error" class="dialog-error" role="alert" hidden></p>
+        <div class="security-note"><span aria-hidden="true">!</span><span>Never paste a <code>service_role</code> key here. If RLS blocks SELECT, ask a project admin for a read-only policy.</span></div>
+        <div class="dialog-actions"><button id="cancel-connect" class="button button-quiet" type="button">Cancel</button><button id="submit-connect" class="button button-primary" type="submit">Connect &amp; load</button></div>
+      </form>
+    </dialog>
+  </body>
+</html>
